@@ -1,73 +1,79 @@
-import { useState, useEffect } from 'react';
-import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import Canvas from './world/Canvas';
+import { getWorld, setDark, update } from './world/director';
+import { scrollTo, startSmoothScroll } from './lib/motion';
+import Nav from './components/Nav';
 import Home from './pages/Home';
-import About from './pages/About';
-import Projects from './pages/Projects';
-import Contact from './pages/Contact';
+import Project from './pages/Project';
+import NotFound from './pages/NotFound';
 
-const ScrollProgress = () => {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 30, mass: 0.3 });
-  return <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-accent" style={{ scaleX }} />;
+// The first entry of a tab is always keyed "default", so only trust it on a reload.
+const freshVisit = performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+const savedScroll = (key) =>
+  key === 'default' && freshVisit && !savedScroll.left ? 0 : Number(sessionStorage.getItem(`scroll:${key}`)) || 0;
+
+// New pages start at the top (or at their #anchor); back and forward return to
+// where you were.
+const useScrollMemory = () => {
+  const { key, hash, pathname } = useLocation();
+  const type = useNavigationType();
+
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    const saved = type === 'POP' ? savedScroll(key) : 0;
+    if (type === 'PUSH') savedScroll.left = true; // from here on, "default" means coming back
+    const target = hash && document.getElementById(hash.slice(1));
+    scrollTo(saved || target || 0, { immediate: true });
+    update();
+    const onScroll = () => {
+      update();
+      sessionStorage.setItem(`scroll:${key}`, String(Math.round(window.scrollY)));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', update);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, pathname]);
 };
 
-function App() {
-  const [darkMode, setDarkMode] = useState(true);
+export default function App() {
+  const [dark, setDarkState] = useState(() => localStorage.getItem('lights') === 'off');
 
-  useEffect(() => {
-    const savedMode = localStorage.getItem('darkMode');
-    if (savedMode !== null) {
-      setDarkMode(savedMode === 'true');
-    }
+  useEffect(startSmoothScroll, []);
+  useScrollMemory();
+
+  useLayoutEffect(() => {
+    setDark(dark);
+    // Only on first render; later changes go through toggle, which knows where from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#0a0a0a' : '#f4f3ef');
-    localStorage.setItem('darkMode', darkMode);
-  }, [darkMode]);
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode);
+  const toggle = (e) => {
+    const next = !dark;
+    const r = e.currentTarget.getBoundingClientRect();
+    setDarkState(next);
+    localStorage.setItem('lights', next ? 'off' : 'on');
+    setDark(next, getWorld()?.toField(r.left + r.width / 2, r.top + r.height / 2));
   };
 
   return (
-    // reducedMotion="user" turns framer-motion transforms off for people who ask for less motion.
-    <MotionConfig reducedMotion="user">
-      <a
-        href="#main"
-        className="sr-only z-[90] rounded-full bg-accent px-4 py-2 text-sm font-semibold text-black focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
+    <>
+      <a href="#main" className="btn sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30">
         Skip to content
       </a>
-      <ScrollProgress />
-      <div className="flex min-h-screen flex-col">
-        <Navbar darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
-        <main id="main" className="flex-grow">
-          <section id="home">
-            <Home />
-          </section>
-          <section id="about">
-            <About />
-          </section>
-          <section id="projects">
-            <Projects />
-          </section>
-          <section id="contact">
-            <Contact />
-          </section>
-        </main>
-        <Footer />
-      </div>
-      <div aria-hidden="true" className="grain pointer-events-none fixed inset-0 z-[55] opacity-[0.035] dark:opacity-[0.05]" />
-    </MotionConfig>
+      <Canvas dark={dark} />
+      <Nav dark={dark} onToggle={toggle} />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/work/:slug" element={<Project />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </>
   );
 }
-
-export default App;
