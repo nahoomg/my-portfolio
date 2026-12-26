@@ -1,19 +1,21 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-tone="paper">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Information Science Student | AI Automation Enthusiast | Full-Stack Developer" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <meta name="theme-color" content="#0a0a0a" />
-    <title>Nahom Getachew | Portfolio</title>
+    <meta name="description" content="Nahom Getachew builds AI automation tools, full-stack apps and Telegram bots in Addis Ababa." />
+    <meta name="theme-color" content="#e6e7e8" />
+    <title>Nahom Getachew</title>
+    <script>
+      // Set the room before the first paint, so there is no flash.
+      try {
+        if (location.pathname === '/' && localStorage.getItem('lights') === 'off') document.documentElement.dataset.tone = 'ink';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
-
