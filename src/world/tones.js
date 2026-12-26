@@ -11,7 +11,7 @@ export const TONES = {
 };
 
 export const resolveTone = (tone = 'base', dark = false) => {
-  if (tone === 'accent') return 'accent';
+  if (TONES[tone]) return tone; // 'paper', 'ink' and 'accent' ignore the light switch
   const isInk = tone === 'contrast' ? !dark : dark;
   return isInk ? 'ink' : 'paper';
 };

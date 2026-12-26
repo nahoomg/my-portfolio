@@ -248,6 +248,12 @@ export default class World {
   // Paint the current form on a small canvas and read it back as heights.
   draw(t) {
     const { ctx, bigCtx: c, cols, rows, nH, nS, nI, form } = this;
+    this.dirty = true;
+    if (form.fill) {
+      nH.fill(0); nS.fill(0); nI.fill(0);
+      form.fill({ height: nH, shade: nS, cols, rows });
+      return;
+    }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, cols * 3, rows * 3);
     c.setTransform(3, 0, 0, 3, (cols * 3) / 2, (rows * 3) / 2);
@@ -428,6 +434,13 @@ export default class World {
     return this.ray.ray.intersectPlane(this.plane, this.hit) ? [this.hit.x, this.hit.z] : null;
   }
 
+  // Screen position to the current form's own units, (0, 0) in its middle.
+  toForm(x, y) {
+    const at = this.toField(x, y);
+    const fit = this.fitOf(this.form);
+    return at && [at[0] / fit, at[1] / fit];
+  }
+
   onMove(e) {
     const p = this.pointer;
     if (e.pointerType === 'mouse') {
@@ -480,7 +493,8 @@ export default class World {
     const n = h.length;
     this.elapsed += dt;
     const el = this.elapsed;
-    const arriving = el < this.maxDelay + 0.1 || this.form.fps;
+    const spreading = el < this.maxDelay + 0.1;
+    const arriving = spreading || this.form.fps;
     const kd = Math.exp(-DAMPING * dt);
     const ks = 1 - Math.exp(-11 * dt);
     let busy = 0;
@@ -523,7 +537,7 @@ export default class World {
       this.rippling = most > 0.004 || this.pointer.force > 0.01;
       if (!this.rippling) { r.fill(0); rv.fill(0); }
     }
-    return arriving || busy > 0.004 || this.rippling;
+    return spreading || busy > 0.004 || this.rippling;
   }
 
   // Box blur of the heights, for broad shading in the hollows between tall pins.
@@ -603,6 +617,16 @@ export default class World {
       live = live || moving || camera || this.swell > 0.01;
     } else {
       this.cam = { ...this.goal };
+      // Things the visitor drives (a game, the clock) still update, without the motion between.
+      if (this.form.live) {
+        this.formTime += dt;
+        if (this.formTime >= this.nextDraw) {
+          this.nextDraw = this.formTime + 1 / this.form.fps;
+          this.draw(this.formTime);
+          this.settle();
+          live = true;
+        }
+      }
     }
     if (!live) return;
 

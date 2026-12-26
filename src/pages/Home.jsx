@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AddisClock from '../components/AddisClock';
 import { Panel, Stage, Words } from '../components/Stage';
 import PageLink from '../components/PageLink';
 import ContactForm from '../components/ContactForm';
@@ -151,6 +152,10 @@ export default function Home() {
           </div>
         </Stage>
       </div>
+
+      <Stage form="clock" view={{ el: 46, az: -13, w: 0.8, h: 0.6, y: 0.2, phone: { el: 56, az: -14, w: 0.9, h: 0.45, y: 0.26 } }} className="flex flex-col justify-end pb-14">
+        <AddisClock />
+      </Stage>
 
       <div id="contact">
         <Stage

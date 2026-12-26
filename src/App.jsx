@@ -6,6 +6,7 @@ import { scrollTo, startSmoothScroll } from './lib/motion';
 import Nav from './components/Nav';
 import Home from './pages/Home';
 import Project from './pages/Project';
+import Play from './pages/Play';
 import NotFound from './pages/NotFound';
 
 // The first entry of a tab is always keyed "default", so only trust it on a reload.
@@ -71,6 +72,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/work/:slug" element={<Project />} />
+          <Route path="/play" element={<Play />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

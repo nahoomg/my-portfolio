@@ -16,6 +16,9 @@ export const MAX_H = 12;
 
 const TAU = Math.PI * 2;
 
+const ADDIS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Addis_Ababa', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const addisTime = () => ADDIS.format(new Date()).split(':');
+
 export const encode = (height, shade = 1, img = 0) => {
   const r = Math.round(((height - MIN_H) / (MAX_H - MIN_H)) * 255);
   return `rgb(${r},${Math.round(shade * 127)},${Math.round(img * 255)})`;
@@ -90,6 +93,49 @@ export const FORMS = {
       c.scale(s, s);
       c.translate(-121.5, 38);
       c.fill(new Path2D(SELAM), 'evenodd');
+    },
+  },
+
+  // The time in Addis Ababa, one block of digits per glance.
+  clock: {
+    box: [104, 32],
+    fps: 1,
+    live: true,
+    paint(c, ink) {
+      const [hh, mm] = addisTime();
+      c.font = "900 expanded 42px 'Archivo Variable', Arial, sans-serif";
+      c.textAlign = 'center';
+      c.textBaseline = 'alphabetic';
+      c.fillStyle = ink(6, 1);
+      [...hh, ...mm].forEach((d, i) => {
+        const w = c.measureText(d).width;
+        c.save();
+        c.translate([-40, -17, 17, 40][i], 15);
+        c.scale(Math.min(1, 22 / w), 1);
+        c.fillText(d, 0, 0);
+        c.restore();
+      });
+      c.fillStyle = ink(new Date().getSeconds() % 2 ? 2.5 : 8, 2);
+      box(c, -2.5, -9, 5, 5);
+      box(c, -2.5, 5, 5, 5);
+    },
+  },
+
+  smile: {
+    box: [54, 54],
+    paint(c, ink) {
+      c.fillStyle = ink(4, 1);
+      c.beginPath();
+      c.arc(0, 0, 26, 0, TAU);
+      c.fill();
+      c.fillStyle = ink(9, 2);
+      box(c, -12, -11, 6, 9);
+      box(c, 6, -11, 6, 9);
+      c.strokeStyle = ink(9, 2);
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(0, 2, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+      c.stroke();
     },
   },
 
@@ -391,7 +437,7 @@ const cache = new Map();
 export const resolveForm = (spec) => {
   if (!spec) return FORMS.flat;
   if (typeof spec === 'string') return FORMS[spec] ?? FORMS.flat;
-  if (spec.paint) return spec;
+  if (spec.paint || spec.fill) return spec;
   const key = JSON.stringify(spec);
   if (!cache.has(key)) {
     let form = FORMS.flat;

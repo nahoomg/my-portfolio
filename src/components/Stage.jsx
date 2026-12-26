@@ -3,21 +3,21 @@ import { animate, stagger } from 'animejs';
 import { register } from '../world/director';
 import { prefersReducedMotion, scrollTo } from '../lib/motion';
 
-const useShot = (ref, kind, shot, onChange) => {
+const useShot = (ref, kind, shot, onChange, version) => {
   const latest = useRef(onChange);
   latest.current = onChange;
   useLayoutEffect(
     () => register({ el: ref.current, kind, shot, onChange: (on) => latest.current?.(on) }),
-    // A shot is fixed for the life of its element; pages remount per route.
+    // A shot is fixed until its `version` changes; pages remount per route.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [version],
   );
 };
 
 // A pinned full-screen moment: the text holds still while the pins change behind
-// it, then hands over to the next stage. Children marked `data-rise` come in one
+// it, then hands over to the next stage. `still` is a stage with nothing after it. Children marked `data-rise` come in one
 // after the other.
-export function Stage({ form, view, tone, first = false, overlap = true, className = '', children, ...rest }) {
+export function Stage({ form, view, tone, first = false, overlap = true, still = false, version, className = '', children, ...rest }) {
   const outer = useRef(null);
   const inner = useRef(null);
 
@@ -53,7 +53,7 @@ export function Stage({ form, view, tone, first = false, overlap = true, classNa
     }
   };
 
-  useShot(outer, 'stage', { form, view, tone }, toggle);
+  useShot(outer, 'stage', { form, view, tone }, toggle, version);
 
   // Links in a stage that isn't showing can still be tabbed to; bring it on.
   useEffect(() => {
@@ -68,7 +68,7 @@ export function Stage({ form, view, tone, first = false, overlap = true, classNa
   return (
     <section
       ref={outer}
-      className={`pointer-events-none relative h-[200svh] ${!first && overlap ? '-mt-[100svh]' : ''}`}
+      className={`pointer-events-none relative ${still ? 'h-svh' : 'h-[200svh]'} ${!first && overlap ? '-mt-[100svh]' : ''}`}
       {...rest}
     >
       <div ref={inner} style={{ opacity: 0, pointerEvents: 'none' }} className={`sticky top-0 h-svh px-gutter ${className}`}>

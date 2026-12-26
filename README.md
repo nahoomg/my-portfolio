@@ -48,6 +48,13 @@ Put it in `public/images` and set `PHOTO` in `src/config/profile.js`.
 | `src/world/director.js` | Matches scroll position to shape and tone |
 | `src/components/Stage.jsx` | Pinned full-screen moments and their text (anime.js) |
 
+## The Play page
+
+`/play` turns the pins into toys: a step sequencer, Snake and a camera mirror. Each
+is one file in `src/play` that returns a form for the pins plus its input handlers.
+The mirror asks for the camera only when its button is pressed, and frames never
+leave the page.
+
 ## Contact form
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, locally in `.env` and in your
